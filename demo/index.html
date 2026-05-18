@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PageSnap — AI 阅读伴侣</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Work+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ===== DESIGN TOKENS ===== */
+:root {
+  --font-heading: 'Outfit', sans-serif;
+  --font-body: 'Work Sans', sans-serif;
+
+  --color-primary: #6366F1;
+  --color-primary-light: #818CF8;
+  --color-cta: #10B981;
+  --color-cta-hover: #059669;
+  --color-bg: #F5F3FF;
+  --color-surface: #FFFFFF;
+  --color-text: #1E1B4B;
+  --color-text-secondary: #6B6894;
+  --color-border: #E0E7FF;
+
+  --radius-sm: 12px;
+  --radius-md: 20px;
+  --radius-lg: 28px;
+  --radius-xl: 36px;
+
+  --shadow-sm: 0 2px 8px rgba(99, 102, 241, 0.06);
+  --shadow-md: 0 8px 32px rgba(99, 102, 241, 0.08);
+  --shadow-lg: 0 20px 60px rgba(99, 102, 241, 0.12);
+
+  --space-xs: 8px;
+  --space-sm: 16px;
+  --space-md: 24px;
+  --space-lg: 48px;
+  --space-xl: 80px;
+
+  --duration-fast: 150ms;
+  --duration-normal: 300ms;
+  --duration-slow: 500ms;
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  --glass-bg: rgba(255, 255, 255, 0.6);
+  --glass-border: rgba(255, 255, 255, 0.8);
+  --glass-blur: 20px;
+}
+
+[data-theme="dark"] {
+  --color-bg: #0C0A1E;
+  --color-surface: #16133A;
+  --color-text: #F0EDFF;
+  --color-text-secondary: #A5A0CC;
+  --color-border: #2D2866;
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.2);
+  --shadow-md: 0 8px 32px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 20px 60px rgba(0, 0, 0, 0.4);
+  --glass-bg: rgba(22, 19, 58, 0.6);
+  --glass-border: rgba(255, 255, 255, 0.06);
+}
+
+/* ===== RESET & BASE ===== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { font-size: clamp(16px, 0.92rem + 0.4vw, 18px); scroll-behavior: smooth; }
+
+body {
+  font-family: var(--font-body);
+  background: var(--color-bg);
+  color: var(--color-text);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  transition: background var(--duration-normal), color var(--duration-normal);
+}
+
+h1, h2, h3, h4 { font-family: var(--font-heading); line-height: 1.15; }
+
+/* ===== NAV ===== */
+.nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  padding: var(--space-sm) var(--space-lg);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  background: var(--glass-bg);
+  border-bottom: 1px solid var(--glass-border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+
+.nav-brand {
+  font-family: var(--font-heading);
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--color-primary);
+  letter-spacing: -0.02em;
+}
+
+.nav-actions { display: flex; align-items: center; gap: var(--space-sm); }
+
+.theme-toggle {
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  cursor: pointer;
+  display: grid; place-items: center;
+  font-size: 1.1rem;
+  transition: transform var(--duration-fast), box-shadow var(--duration-fast);
+}
+.theme-toggle:hover { transform: scale(1.08); box-shadow: var(--shadow-sm); }
+.theme-toggle:active { transform: scale(0.95); }
+
+.btn {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 0.9rem;
+  padding: 10px 24px;
+  border-radius: 50px;
+  border: none;
+  cursor: pointer;
+  transition: transform var(--duration-fast), box-shadow var(--duration-fast), background var(--duration-fast);
+}
+.btn:active { transform: scale(0.97); }
+
+.btn-primary {
+  background: var(--color-primary);
+  color: #fff;
+  box-shadow: 0 4px 20px rgba(99, 102, 241, 0.35);
+}
+.btn-primary:hover { background: var(--color-primary-light); box-shadow: 0 6px 28px rgba(99, 102, 241, 0.45); }
+
+.btn-cta {
+  background: var(--color-cta);
+  color: #fff;
+  box-shadow: 0 4px 20px rgba(16, 185, 129, 0.35);
+}
+.btn-cta:hover { background: var(--color-cta-hover); box-shadow: 0 6px 28px rgba(16, 185, 129, 0.45); }
+
+/* ===== HERO ===== */
+.hero {
+  min-height: 100vh;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center;
+  padding: var(--space-xl) var(--space-lg);
+  position: relative;
+  overflow: hidden;
+}
+
+.hero-bg {
+  position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 30%, rgba(99, 102, 241, 0.08), transparent),
+    radial-gradient(ellipse 50% 40% at 20% 80%, rgba(16, 185, 129, 0.05), transparent),
+    radial-gradient(ellipse 50% 40% at 80% 70%, rgba(99, 102, 241, 0.04), transparent);
+}
+
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 8px 20px;
+  border-radius: 50px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--glass-border);
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--color-primary);
+  margin-bottom: var(--space-md);
+  animation: fadeInUp 0.6s var(--ease-out-expo);
+}
+
+.hero h1 {
+  font-size: clamp(2.8rem, 1rem + 7vw, 5.5rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  max-width: 900px;
+  animation: fadeInUp 0.6s var(--ease-out-expo) 0.1s both;
+}
+
+.hero h1 .accent { color: var(--color-primary); }
+
+.hero p {
+  font-size: clamp(1.05rem, 0.92rem + 0.4vw, 1.25rem);
+  color: var(--color-text-secondary);
+  max-width: 520px;
+  margin-top: var(--space-md);
+  animation: fadeInUp 0.6s var(--ease-out-expo) 0.2s both;
+}
+
+.hero-actions {
+  display: flex; gap: var(--space-sm); margin-top: var(--space-lg);
+  animation: fadeInUp 0.6s var(--ease-out-expo) 0.3s both;
+}
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ===== BENTO GRID ===== */
+.section { padding: var(--space-xl) var(--space-lg); max-width: 1200px; margin: 0 auto; }
+
+.section-header { text-align: center; margin-bottom: var(--space-xl); }
+.section-header h2 { font-size: clamp(2rem, 1rem + 3.5vw, 3rem); font-weight: 700; letter-spacing: -0.02em; }
+.section-header p { color: var(--color-text-secondary); margin-top: var(--space-xs); font-size: 1.05rem; }
+
+.bento {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-auto-rows: 200px;
+  gap: var(--space-md);
+}
+
+.bento-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-md);
+  display: flex; flex-direction: column;
+  transition: transform var(--duration-normal) var(--ease-out-expo),
+              box-shadow var(--duration-normal) var(--ease-out-expo);
+  position: relative; overflow: hidden;
+}
+
+.bento-card::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: radial-gradient(600px circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(99, 102, 241, 0.06), transparent);
+  opacity: 0; transition: opacity var(--duration-normal);
+  pointer-events: none;
+}
+
+.bento-card:hover { transform: scale(1.02); box-shadow: var(--shadow-lg); }
+.bento-card:hover::after { opacity: 1; }
+
+.bento-card .icon {
+  width: 48px; height: 48px;
+  border-radius: var(--radius-sm);
+  display: grid; place-items: center;
+  font-size: 1.4rem;
+  margin-bottom: var(--space-sm);
+  flex-shrink: 0;
+}
+
+.bento-card .icon.indigo { background: rgba(99, 102, 241, 0.1); color: var(--color-primary); }
+.bento-card .icon.emerald { background: rgba(16, 185, 129, 0.1); color: var(--color-cta); }
+.bento-card .icon.amber { background: rgba(245, 158, 11, 0.1); color: #D97706; }
+
+.bento-card h3 { font-size: 1.15rem; font-weight: 600; margin-bottom: 4px; }
+.bento-card p { font-size: 0.9rem; color: var(--color-text-secondary); line-height: 1.5; }
+
+.bento-card.span-2-1 { grid-column: span 2; grid-row: span 1; }
+.bento-card.span-2-2 { grid-column: span 2; grid-row: span 2; }
+.bento-card.span-1-2 { grid-column: span 1; grid-row: span 2; }
+.bento-card.span-2-2-full { grid-column: span 2; grid-row: span 2; }
+
+/* ===== STAT CARD ===== */
+.stat-value {
+  font-family: var(--font-heading);
+  font-size: 3rem;
+  font-weight: 700;
+  color: var(--color-primary);
+  line-height: 1;
+  margin-top: auto;
+}
+
+.stat-label { font-size: 0.85rem; color: var(--color-text-secondary); margin-top: 4px; }
+
+/* ===== GLASS CARD ===== */
+.glass-card {
+  background: var(--glass-bg);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-md) var(--space-lg);
+  display: flex; align-items: center; gap: var(--space-md);
+  max-width: 700px; margin: var(--space-xl) auto 0;
+  animation: fadeInUp 0.6s var(--ease-out-expo) 0.4s both;
+}
+
+.glass-card .avatar {
+  width: 56px; height: 56px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--color-primary), var(--color-cta));
+  display: grid; place-items: center;
+  font-size: 1.5rem; flex-shrink: 0;
+}
+
+.glass-card blockquote { font-style: italic; color: var(--color-text-secondary); font-size: 0.95rem; }
+.glass-card cite { display: block; margin-top: 6px; font-style: normal; font-weight: 600; color: var(--color-text); font-size: 0.85rem; }
+
+/* ===== PRICING MINI ===== */
+.pricing-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-md);
+  margin-top: var(--space-lg);
+}
+
+.pricing-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-lg) var(--space-md);
+  text-align: center;
+  transition: transform var(--duration-normal) var(--ease-out-expo), box-shadow var(--duration-normal) var(--ease-out-expo);
+}
+
+.pricing-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); }
+
+.pricing-card.featured {
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-md);
+  position: relative;
+}
+
+.pricing-card.featured::before {
+  content: '热荐';
+  position: absolute; top: -12px; left: 50%; transform: translateX(-50%);
+  background: var(--color-primary);
+  color: #fff;
+  padding: 4px 16px;
+  border-radius: 50px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-family: var(--font-heading);
+}
+
+.pricing-card h3 { font-size: 1.2rem; margin-bottom: var(--space-xs); }
+.pricing-card .price { font-family: var(--font-heading); font-size: 2.5rem; font-weight: 700; color: var(--color-primary); }
+.pricing-card .price span { font-size: 0.9rem; font-weight: 400; color: var(--color-text-secondary); }
+.pricing-card ul { list-style: none; margin: var(--space-md) 0; }
+.pricing-card li { padding: 6px 0; font-size: 0.9rem; color: var(--color-text-secondary); }
+.pricing-card li::before { content: '✓ '; color: var(--color-cta); font-weight: 700; }
+
+/* ===== FOOTER ===== */
+.footer {
+  text-align: center; padding: var(--space-xl) var(--space-lg);
+  color: var(--color-text-secondary); font-size: 0.85rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.footer .skill-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 16px;
+  border-radius: 50px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  margin-bottom: var(--space-sm);
+  font-size: 0.8rem;
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 768px) {
+  .bento { grid-template-columns: repeat(2, 1fr); grid-auto-rows: 180px; }
+  .bento-card.span-2-1, .bento-card.span-2-2, .bento-card.span-1-2, .bento-card.span-2-2-full {
+    grid-column: span 2; grid-row: span 1;
+  }
+  .pricing-row { grid-template-columns: 1fr; max-width: 360px; margin-inline: auto; }
+  .nav { padding: var(--space-sm); }
+  .hero { padding: var(--space-xl) var(--space-sm); }
+}
+
+@media (max-width: 480px) {
+  .bento { grid-template-columns: 1fr; }
+  .bento-card.span-2-1, .bento-card.span-2-2, .bento-card.span-1-2, .bento-card.span-2-2-full {
+    grid-column: span 1; grid-row: span 1;
+  }
+  .hero-actions { flex-direction: column; }
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-brand">PageSnap</div>
+  <div class="nav-actions">
+    <button class="theme-toggle" id="themeToggle" aria-label="切换主题">🌓</button>
+    <button class="btn btn-primary">登录</button>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-badge">🚀 v2.0 全新上线 · AI 驱动的深度阅读</div>
+  <h1>让每一本书<span class="accent">真正被读懂</span></h1>
+  <p>AI 自动提炼书中精华，建立知识点关联网络，帮你从「翻过」到「掌握」。</p>
+  <div class="hero-actions">
+    <button class="btn btn-cta" style="padding: 14px 36px; font-size: 1rem;">免费开始</button>
+    <button class="btn btn-primary" style="padding: 14px 36px; font-size: 1rem; background: transparent; color: var(--color-text); border: 2px solid var(--color-border); box-shadow: none;">观看演示</button>
+  </div>
+
+  <div class="glass-card">
+    <div class="avatar">📖</div>
+    <div>
+      <blockquote>"读完《思考快与慢》后，PageSnap 帮我整理了 127 个核心概念和它们之间的逻辑关系，比我自己做的笔记清晰 10 倍。"</blockquote>
+      <cite>— Toby，叮叮书房深度阅读用户</cite>
+    </div>
+  </div>
+</section>
+
+<!-- BENTO FEATURES -->
+<section class="section">
+  <div class="section-header">
+    <h2>不只是阅读笔记</h2>
+    <p>模块化设计，每个功能都是独立而强大的工具</p>
+  </div>
+
+  <div class="bento">
+    <div class="bento-card span-2-1">
+      <div class="icon indigo">🧠</div>
+      <h3>知识图谱自动生成</h3>
+      <p>AI 分析书中概念关系，自动构建可视化知识网络，一目了然看到知识点之间的逻辑链条。</p>
+      <div class="stat-value">12,847+</div>
+      <div class="stat-label">已生成知识图谱</div>
+    </div>
+
+    <div class="bento-card span-1-2">
+      <div class="icon emerald">⚡</div>
+      <h3>间隔复习</h3>
+      <p>基于遗忘曲线的智能提醒，在最佳时间点推送复习卡片。</p>
+      <div class="stat-value" style="font-size:2rem;margin-top:auto;">94%</div>
+      <div class="stat-label">记忆留存率</div>
+    </div>
+
+    <div class="bento-card span-1-2">
+      <div class="icon amber">🎯</div>
+      <h3>阅读目标追踪</h3>
+      <p>设定年度阅读计划，追踪每本书的完成进度和理解深度。</p>
+      <div class="stat-value" style="font-size:2rem;margin-top:auto;">30min</div>
+      <div class="stat-label">平均每日阅读时长</div>
+    </div>
+
+    <div class="bento-card span-2-1">
+      <div class="icon indigo">💬</div>
+      <h3>AI 书伴对话</h3>
+      <p>跟书的内容实时对话。问任何问题，AI 从书中提取相关段落和观点来回答你。</p>
+    </div>
+
+    <div class="bento-card span-2-2-full">
+      <div class="icon emerald">🌟</div>
+      <h3>阅读洞察面板</h3>
+      <p style="margin-bottom:16px;">一目了然的阅读数据分析：你的阅读偏好、理解深度、知识薄弱点全掌握。</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;">
+        <span style="background:rgba(99,102,241,0.08);padding:6px 14px;border-radius:50px;font-size:0.8rem;font-weight:500;">📊 阅读量趋势</span>
+        <span style="background:rgba(16,185,129,0.08);padding:6px 14px;border-radius:50px;font-size:0.8rem;font-weight:500;">📈 理解深度曲线</span>
+        <span style="background:rgba(245,158,11,0.08);padding:6px 14px;border-radius:50px;font-size:0.8rem;font-weight:500;">🔍 知识点热力图</span>
+        <span style="background:rgba(139,92,246,0.08);padding:6px 14px;border-radius:50px;font-size:0.8rem;font-weight:500;">🎯 薄弱环节标注</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section class="section">
+  <div class="section-header">
+    <h2>选择你的阅读方式</h2>
+    <p>从免费开始，随时升级</p>
+  </div>
+  <div class="pricing-row">
+    <div class="pricing-card">
+      <h3>入门版</h3>
+      <div class="price">¥0<span>/月</span></div>
+      <ul>
+        <li>每月 3 本书</li>
+        <li>基础知识图谱</li>
+        <li>AI 摘要生成</li>
+        <li>7 天复习提醒</li>
+      </ul>
+      <button class="btn" style="width:100%;background:transparent;border:1px solid var(--color-border);color:var(--color-text);">免费开始</button>
+    </div>
+    <div class="pricing-card featured">
+      <h3>进阶版</h3>
+      <div class="price">¥29<span>/月</span></div>
+      <ul>
+        <li>无限本书</li>
+        <li>完整知识图谱</li>
+        <li>AI 书伴对话</li>
+        <li>间隔复习系统</li>
+        <li>阅读数据分析</li>
+        <li>导出到 Notion/Anki</li>
+      </ul>
+      <button class="btn btn-cta" style="width:100%;">立即订阅</button>
+    </div>
+    <div class="pricing-card">
+      <h3>家庭版</h3>
+      <div class="price">¥59<span>/月</span></div>
+      <ul>
+        <li>进阶版全部功能</li>
+        <li>最多 5 个账号</li>
+        <li>家庭阅读挑战赛</li>
+        <li>亲子共读模式</li>
+        <li>家长阅读报告</li>
+      </ul>
+      <button class="btn btn-primary" style="width:100%;">立即订阅</button>
+    </div>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="skill-badge">
+    🎨 UI/UX Pro Max Skill · Bento Grid · Micro SaaS Palette · Geometric Modern
+  </div>
+  <p>Design tokens sourced from ui-ux-pro-max-skill v2.5.0</p>
+</footer>
+
+<script>
+// Theme toggle
+const toggle = document.getElementById('themeToggle');
+const html = document.documentElement;
+const saved = localStorage.getItem('theme') || 'light';
+html.setAttribute('data-theme', saved);
+toggle.textContent = saved === 'dark' ? '☀️' : '🌓';
+
+toggle.addEventListener('click', () => {
+  const next = html.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+  html.setAttribute('data-theme', next);
+  localStorage.setItem('theme', next);
+  toggle.textContent = next === 'dark' ? '☀️' : '🌓';
+});
+
+// Mouse tracking for bento cards
+document.querySelectorAll('.bento-card').forEach(card => {
+  card.addEventListener('mousemove', (e) => {
+    const rect = card.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 100;
+    const y = ((e.clientY - rect.top) / rect.height) * 100;
+    card.style.setProperty('--mouse-x', `${x}%`);
+    card.style.setProperty('--mouse-y', `${y}%`);
+  });
+});
+</script>
+</body>
+</html>
