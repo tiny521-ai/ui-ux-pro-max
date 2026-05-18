@@ -171,6 +171,8 @@ def parse_style_demo(s):
     # Accent color (most vibrant non-neutral)
     vibrant = [h for h in hexes if h.lower() not in NEUTRAL_HEX]
     accent = vibrant[0] if vibrant else ('#6366f1' if not is_dark else '#818cf8')
+    # Badge text color: contrast against accent background
+    badge_text = '#ffffff' if _is_dark_hex(accent) else '#0d0d0d'
 
     # Border-radius
     radius = _extract_prop(f"{dv}; {css}", 'border-radius') or _extract_prop(dv, '--border-radius')
@@ -267,6 +269,7 @@ def parse_style_demo(s):
         'weight': weight, 'transition': transition,
         'gradient': gradient or '', 'backdrop': backdrop or '',
         'dark': is_dark,
+        'badge_text': badge_text,
     }
 
 # Apply demo CSS to all styles
@@ -620,6 +623,7 @@ function renderStyles(data) {{
     const bg = d.bg || '#fafafa';
     const txt = d.text || '#1a1a2e';
     const acc = d.accent || '#6366f1';
+    const badgeText = d.badge_text || (isDark ? '#ffffff' : '#0d0d0d');
     const rad = d.radius || '8px';
     const shd = d.shadow || 'none';
     const bdr = d.border || 'none';
@@ -649,7 +653,7 @@ function renderStyles(data) {{
         ${{bdr !== 'none' ? 'border:'+bdr+';' : ''}}
         ${{backdrp !== '' ? 'backdrop-filter:'+backdrp+';-webkit-backdrop-filter:'+backdrp+';' : ''}}
       ">
-        <div class="style-badge" style="background:${{acc}}22;color:${{acc}};font-weight:${{wgt}}">${{t(s['Style Category'])}}</div>
+        <div class="style-badge" style="background:${{acc}}33;color:${{badgeText}};font-weight:${{wgt}}">${{t(s['Style Category'])}}</div>
         <div class="style-surface" style="
           background:${{surfaceBg}};border-radius:${{rad}};padding:14px 16px;margin:10px 0;
           ${{bdr !== 'none' ? 'border:'+bdr+';' : ''}}
